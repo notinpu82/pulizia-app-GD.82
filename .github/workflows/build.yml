@@ -23,14 +23,16 @@ jobs:
         env:
           KS: ${{ secrets.KEYSTORE_B64 }}
         run: |
+          mkdir -p app
           if [ -n "$KS" ]; then
-            mkdir -p ~/.android
-            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "$KS" | base64 -d > app/firma.keystore
+            keytool -list -v -keystore app/firma.keystore -storepass android | grep SHA256 || true
+          else
+            echo "ATTENZIONE: chiave mancante"
           fi
 
       - name: Prepara configurazione
         run: |
-          mkdir -p app
           cat > settings.gradle.kts <<'EOF'
           pluginManagement {
               repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -67,6 +69,21 @@ jobs:
                   targetSdk = 34
                   versionCode = 1
                   versionName = "0.1"
+              }
+              signingConfigs {
+                  create("firma") {
+                      storeFile = file("firma.keystore")
+                      storePassword = "android"
+                      keyAlias = "androiddebugkey"
+                      keyPassword = "android"
+                  }
+              }
+              buildTypes {
+                  getByName("debug") {
+                      if (file("firma.keystore").exists()) {
+                          signingConfig = signingConfigs.getByName("firma")
+                      }
+                  }
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
