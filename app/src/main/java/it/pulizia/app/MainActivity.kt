@@ -88,6 +88,7 @@ fun MainScreen(refreshKey: Int) {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (tab) {
                 0 -> AppsScreen(refreshKey)
+                1 -> FoldersScreen(refreshKey)
                 else -> ComingSoon(tabs[tab])
             }
         }
