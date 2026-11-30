@@ -90,7 +90,7 @@ fun MainScreen(refreshKey: Int) {
                 0 -> AppsScreen(refreshKey)
                 1 -> FoldersScreen(refreshKey)
                 2 -> AntivirusScreen(refreshKey)
-                else -> ComingSoon(tabs[tab])
+                else -> DnsScreen(refreshKey)
             }
         }
     }
@@ -209,13 +209,6 @@ fun AppDialog(app: AppInfo, onDismiss: () -> Unit) {
     )
 }
 
-@Composable
-fun ComingSoon(name: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("$name: in arrivo nei prossimi passi")
-    }
-}
-
 fun loadApps(context: Context): List<AppInfo> {
     val pm = context.packageManager
     val packages = if (Build.VERSION.SDK_INT >= 33) {
@@ -267,6 +260,7 @@ fun formatDate(t: Long): String =
 fun installerName(i: String?): String = when (i) {
     "com.android.vending" -> "Play Store"
     "com.xiaomi.market", "com.xiaomi.mipicks" -> "GetApps (Xiaomi)"
+    "com.xiaomi.discover" -> "Aggiornamenti di sistema Xiaomi"
     "com.google.android.packageinstaller",
     "com.android.packageinstaller",
     "com.miui.packageinstaller" -> "Installata da file APK"
