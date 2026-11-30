@@ -48,6 +48,7 @@ val STORE_FIDATI = setOf(
     "com.android.vending",
     "com.xiaomi.market",
     "com.xiaomi.mipicks",
+    "com.xiaomi.discover",
     "com.amazon.venezia"
 )
 
