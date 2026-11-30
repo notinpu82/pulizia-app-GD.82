@@ -103,7 +103,14 @@ jobs:
           EOF
 
       - name: Costruisci
-        run: gradle :app:assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon 2>&1 | tee build.log || {
+            grep -E "^e: " build.log | head -20 | while read -r riga; do
+              echo "::error::${riga##*/}"
+            done
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:
