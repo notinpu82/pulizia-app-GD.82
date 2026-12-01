@@ -4,6 +4,7 @@ import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.PowerManager
@@ -53,7 +54,8 @@ private fun datiInSottofondo(context: Context, inizio: Long, fine: Long): Map<In
 fun analizzaBatteria(context: Context, giorni: Int): List<Consumo> {
     val pm = context.packageManager
     val fine = System.currentTimeMillis()
-    val inizio = fine - giorni * 24L * 60 * 60 * 1000
+    val periodo = giorni * 24L * 60 * 60 * 1000
+    val inizio = fine - periodo
     val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     val uso = usm.queryAndAggregateUsageStats(inizio, fine)
@@ -64,15 +66,19 @@ fun analizzaBatteria(context: Context, giorni: Int): List<Consumo> {
         val pkg = ai.packageName
         if (pkg == context.packageName) continue
         val u = uso[pkg]
-        val sottofondo = if (u != null && Build.VERSION.SDK_INT >= 29) u.totalTimeForegroundServiceUsed else 0L
-        val schermo = when {
+        val sottofondoGrezzo = if (u != null && Build.VERSION.SDK_INT >= 29) u.totalTimeForegroundServiceUsed else 0L
+        val schermoGrezzo = when {
             u == null -> 0L
             Build.VERSION.SDK_INT >= 29 -> u.totalTimeVisible
             else -> u.totalTimeInForeground
         }
+        val sottofondo = minOf(sottofondoGrezzo, periodo)
+        val schermo = minOf(schermoGrezzo, periodo)
         val datiBg = if (ai.uid >= 10000) dati[ai.uid] ?: 0L else 0L
         if (sottofondo < 60_000 && datiBg < 1_000_000) continue
 
+        val sistema = (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
+            PREFISSI_PRODUTTORE.any { pkg.startsWith(it) }
         val senzaLimiti = try {
             power.isIgnoringBatteryOptimizations(pkg)
         } catch (e: Exception) {
@@ -83,10 +89,11 @@ fun analizzaBatteria(context: Context, giorni: Int): List<Consumo> {
         val motivi = mutableListOf<String>()
         val mezzora = 30L * 60 * 1000
         if (sottofondo > mezzora / 2) {
-            punti += minOf((sottofondo / mezzora).toInt() + 1, 6)
+            val p = minOf((sottofondo / mezzora).toInt() + 1, 6)
+            punti += if (sistema) minOf(p, 2) else p
             motivi += "Lavora in sottofondo per ${durata(sottofondo)}"
         }
-        if (sottofondo > 15 * 60_000 && sottofondo > schermo * 3) {
+        if (!sistema && sottofondo > 15 * 60_000 && sottofondo > schermo * 3) {
             punti += 2
             motivi += "Lavora molto più di quanto la usi (a schermo: ${durata(schermo)})"
         }
@@ -94,9 +101,12 @@ fun analizzaBatteria(context: Context, giorni: Int): List<Consumo> {
             punti += minOf((datiBg / 50_000_000).toInt() + 1, 4)
             motivi += "Usa ${formatSize(datiBg)} di internet in sottofondo"
         }
-        if (senzaLimiti && punti > 0) {
+        if (!sistema && senzaLimiti && punti > 0) {
             punti += 1
             motivi += "È esclusa dal risparmio batteria"
+        }
+        if (sistema) {
+            motivi += "ℹ App di sistema: resta sempre attiva ma di solito consuma poco. Meglio non limitarla."
         }
 
         val nome = try {
