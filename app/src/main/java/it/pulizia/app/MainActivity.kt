@@ -69,8 +69,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainScreen(refreshKey: Int) {
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("App", "Cartelle", "Antivirus", "DNS")
-    val icons = listOf(Icons.Filled.Apps, Icons.Filled.Folder, Icons.Filled.Security, Icons.Filled.Dns)
+    val tabs = listOf("App", "Cartelle", "Antivirus", "DNS", "VPN")
+    val icons = listOf(
+        Icons.Filled.Apps,
+        Icons.Filled.Folder,
+        Icons.Filled.Security,
+        Icons.Filled.Dns,
+        Icons.Filled.VpnKey
+    )
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -79,7 +85,7 @@ fun MainScreen(refreshKey: Int) {
                         selected = tab == i,
                         onClick = { tab = i },
                         icon = { Icon(icons[i], contentDescription = t) },
-                        label = { Text(t) }
+                        label = { Text(t, maxLines = 1) }
                     )
                 }
             }
@@ -90,7 +96,8 @@ fun MainScreen(refreshKey: Int) {
                 0 -> AppsScreen(refreshKey)
                 1 -> FoldersScreen(refreshKey)
                 2 -> AntivirusScreen(refreshKey)
-                else -> DnsScreen(refreshKey)
+                3 -> DnsScreen(refreshKey)
+                else -> VpnScreen(refreshKey)
             }
         }
     }
